@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>¡Vamos! — Spanish Verb Finals Review</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a12;--surface:#14142a;--card:#1c1c3a;
+  --primary:#f0c040;--secondary:#e06080;--tertiary:#40d0a0;--blue:#5090ff;
+  --text:#e8e8f0;--dim:#8888aa;--correct:#40d0a0;--wrong:#e06080;
+  --glow:0 0 30px rgba(240,192,64,.15);
+}
+html{font-size:16px}
+body{
+  font-family:'Bricolage Grotesque',sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse at 20% 0%,rgba(240,192,64,.06),transparent 60%),
+             radial-gradient(ellipse at 80% 100%,rgba(64,208,160,.05),transparent 60%);
+  pointer-events:none;z-index:0;
+}
+.app{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:20px 16px 60px}
+
+/* HEADER */
+.header{text-align:center;padding:30px 0 10px}
+.header h1{font-size:2.4rem;font-weight:800;letter-spacing:-.02em;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.header p{color:var(--dim);font-size:.95rem;margin-top:4px;font-family:'DM Mono',monospace}
+
+/* STATS BAR */
+.stats{
+  display:flex;gap:12px;justify-content:center;margin:20px 0 28px;flex-wrap:wrap;
+}
+.stat{
+  background:var(--surface);border:1px solid rgba(255,255,255,.06);
+  border-radius:14px;padding:10px 18px;text-align:center;min-width:90px;
+}
+.stat .val{font-size:1.5rem;font-weight:800;color:var(--primary)}
+.stat .lbl{font-size:.7rem;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;
+  font-family:'DM Mono',monospace;margin-top:2px}
+.stat.streak .val{color:var(--tertiary)}
+.stat.wrong .val{color:var(--secondary)}
+
+/* PROGRESS */
+.progress-wrap{margin:0 0 24px;position:relative}
+.progress-bar{height:8px;background:var(--surface);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;border-radius:99px;transition:width .5s cubic-bezier(.22,1,.36,1);
+  background:linear-gradient(90deg,var(--tertiary),var(--primary))}
+.progress-text{font-family:'DM Mono',monospace;font-size:.75rem;color:var(--dim);
+  text-align:right;margin-top:4px}
+
+/* QUESTION CARD */
+.card{
+  background:var(--card);border:1px solid rgba(255,255,255,.06);
+  border-radius:20px;padding:32px 28px;box-shadow:var(--glow);
+  animation:cardIn .4s cubic-bezier(.22,1,.36,1);
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+.q-type{
+  display:inline-block;font-family:'DM Mono',monospace;font-size:.7rem;
+  text-transform:uppercase;letter-spacing:.1em;padding:4px 10px;border-radius:6px;
+  margin-bottom:14px;
+}
+.q-type.conjugate{background:rgba(240,192,64,.12);color:var(--primary)}
+.q-type.translate{background:rgba(80,144,255,.12);color:var(--blue)}
+.q-type.fill{background:rgba(64,208,160,.12);color:var(--tertiary)}
+.q-type.sentence{background:rgba(224,96,128,.12);color:var(--secondary)}
+
+.q-text{font-size:1.25rem;line-height:1.5;font-weight:600;margin-bottom:6px}
+.q-hint{font-family:'DM Mono',monospace;font-size:.8rem;color:var(--dim);margin-bottom:20px}
+.blank{
+  display:inline-block;border-bottom:2px dashed var(--primary);min-width:80px;
+  padding:0 4px;margin:0 2px;color:var(--primary);font-weight:600;
+}
+
+/* INPUT MODE */
+.input-row{display:flex;gap:10px;margin-top:8px}
+.input-row input{
+  flex:1;background:var(--surface);border:2px solid rgba(255,255,255,.08);
+  border-radius:12px;padding:14px 16px;font-size:1.05rem;color:var(--text);
+  font-family:'Bricolage Grotesque',sans-serif;outline:none;transition:border .2s;
+}
+.input-row input:focus{border-color:var(--primary)}
+.input-row input.right{border-color:var(--correct);background:rgba(64,208,160,.08)}
+.input-row input.wrong-input{border-color:var(--wrong);background:rgba(224,96,128,.08)}
+
+/* MULTIPLE CHOICE */
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{
+  background:var(--surface);border:2px solid rgba(255,255,255,.06);
+  border-radius:14px;padding:14px 16px;font-size:1rem;cursor:pointer;
+  transition:all .15s;text-align:center;font-weight:600;
+}
+.choice:hover{border-color:var(--primary);transform:translateY(-2px)}
+.choice.selected{border-color:var(--primary);background:rgba(240,192,64,.08)}
+.choice.right{border-color:var(--correct);background:rgba(64,208,160,.12);color:var(--correct)}
+.choice.wrong-choice{border-color:var(--wrong);background:rgba(224,96,128,.1);color:var(--wrong);opacity:.7}
+
+/* BUTTONS */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:14px 28px;border-radius:14px;font-size:1rem;font-weight:700;
+  cursor:pointer;border:none;transition:all .15s;font-family:inherit;
+}
+.btn-primary{background:var(--primary);color:#0a0a12}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(240,192,64,.3)}
+.btn-secondary{background:var(--surface);color:var(--text);border:1px solid rgba(255,255,255,.08)}
+.btn-secondary:hover{border-color:var(--primary)}
+.actions{display:flex;gap:10px;margin-top:20px;justify-content:center;flex-wrap:wrap}
+
+/* FEEDBACK */
+.feedback{
+  margin-top:16px;padding:14px 18px;border-radius:14px;font-size:.95rem;
+  font-weight:600;animation:feedIn .25s ease;
+}
+@keyframes feedIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.feedback.correct{background:rgba(64,208,160,.1);border:1px solid rgba(64,208,160,.2);color:var(--correct)}
+.feedback.incorrect{background:rgba(224,96,128,.1);border:1px solid rgba(224,96,128,.2);color:var(--wrong)}
+.feedback .correct-ans{color:var(--text);font-weight:400;margin-top:4px;font-size:.85rem}
+
+/* MODE SELECT (start screen) */
+.mode-screen{text-align:center;padding-top:40px}
+.mode-screen h2{font-size:1.6rem;margin-bottom:8px;font-weight:800}
+.mode-screen p{color:var(--dim);margin-bottom:28px}
+.mode-cards{display:grid;gap:14px;max-width:400px;margin:0 auto}
+.mode-card{
+  background:var(--card);border:2px solid rgba(255,255,255,.06);
+  border-radius:18px;padding:24px;cursor:pointer;transition:all .2s;text-align:left;
+}
+.mode-card:hover{border-color:var(--primary);transform:translateY(-3px);box-shadow:var(--glow)}
+.mode-card h3{font-size:1.15rem;margin-bottom:4px}
+.mode-card p{font-size:.82rem;color:var(--dim);margin:0}
+.mode-card .icon{font-size:1.6rem;margin-bottom:8px}
+
+/* RESULTS */
+.results{text-align:center;padding:30px 0}
+.results h2{font-size:2rem;font-weight:800;margin-bottom:4px}
+.score-ring{
+  width:160px;height:160px;margin:24px auto;position:relative;
+}
+.score-ring svg{transform:rotate(-90deg)}
+.score-ring .pct{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:2.4rem;font-weight:800;
+}
+.results-detail{
+  display:flex;gap:20px;justify-content:center;margin:20px 0 30px;
+}
+.results-detail .item{text-align:center}
+.results-detail .num{font-size:1.3rem;font-weight:800}
+.results-detail .lab{font-size:.7rem;color:var(--dim);text-transform:uppercase;
+  font-family:'DM Mono',monospace;letter-spacing:.06em}
+
+/* VERB TABLE (reference) */
+.ref-toggle{
+  text-align:center;margin-top:30px;
+}
+.ref-panel{
+  background:var(--surface);border-radius:16px;padding:20px;margin-top:14px;
+  display:none;text-align:left;
+}
+.ref-panel.open{display:block;animation:cardIn .3s ease}
+.ref-panel h3{font-size:1rem;color:var(--primary);margin:14px 0 8px;font-weight:700}
+.ref-panel h3:first-child{margin-top:0}
+.ref-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:8px}
+.ref-table th{text-align:left;color:var(--dim);font-weight:500;padding:4px 8px;
+  font-family:'DM Mono',monospace;font-size:.75rem;border-bottom:1px solid rgba(255,255,255,.06)}
+.ref-table td{padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.04)}
+.ref-table td:first-child{color:var(--dim)}
+.ref-table td:last-child{color:var(--primary);font-weight:600}
+
+@media(max-width:500px){
+  .header h1{font-size:1.8rem}
+  .card{padding:24px 18px}
+  .choices{grid-template-columns:1fr}
+  .q-text{font-size:1.1rem}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+const ALL_QUESTIONS = [
+  // === CONJUGATION DRILLS (e:ie) ===
+  {type:'conjugate',verb:'cerrar',change:'e→ie',subject:'tú',answer:'cierras'},
+  {type:'conjugate',verb:'cerrar',change:'e→ie',subject:'nosotras',answer:'cerramos'},
+  {type:'conjugate',verb:'cerrar',change:'e→ie',subject:'mi hermano',answer:'cierra'},
+  {type:'conjugate',verb:'cerrar',change:'e→ie',subject:'yo',answer:'cierro'},
+  {type:'conjugate',verb:'cerrar',change:'e→ie',subject:'los chicos',answer:'cierran'},
+  {type:'conjugate',verb:'pensar',change:'e→ie',subject:'yo',answer:'pienso'},
+  {type:'conjugate',verb:'pensar',change:'e→ie',subject:'tú',answer:'piensas'},
+  {type:'conjugate',verb:'pensar',change:'e→ie',subject:'nosotros',answer:'pensamos'},
+  {type:'conjugate',verb:'pensar',change:'e→ie',subject:'ellas',answer:'piensan'},
+  {type:'conjugate',verb:'empezar',change:'e→ie',subject:'el partido',answer:'empieza'},
+  {type:'conjugate',verb:'empezar',change:'e→ie',subject:'los exámenes',answer:'empiezan'},
+  {type:'conjugate',verb:'entender',change:'e→ie',subject:'tú',answer:'entiendes'},
+  {type:'conjugate',verb:'entender',change:'e→ie',subject:'yo',answer:'entiendo'},
+  {type:'conjugate',verb:'entender',change:'e→ie',subject:'nosotros',answer:'entendemos'},
+  {type:'conjugate',verb:'perder',change:'e→ie',subject:'yo',answer:'pierdo'},
+  {type:'conjugate',verb:'perder',change:'e→ie',subject:'ellos',answer:'pierden'},
+  {type:'conjugate',verb:'preferir',change:'e→ie',subject:'yo',answer:'prefiero'},
+  {type:'conjugate',verb:'preferir',change:'e→ie',subject:'nosotros',answer:'preferimos'},
+  {type:'conjugate',verb:'preferir',change:'e→ie',subject:'tú',answer:'prefieres'},
+  {type:'conjugate',verb:'preferir',change:'e→ie',subject:'ellos',answer:'prefieren'},
+  {type:'conjugate',verb:'querer',change:'e→ie',subject:'yo',answer:'quiero'},
+  {type:'conjugate',verb:'querer',change:'e→ie',subject:'tú',answer:'quieres'},
+  {type:'conjugate',verb:'querer',change:'e→ie',subject:'ustedes',answer:'quieren'},
+  {type:'conjugate',verb:'querer',change:'e→ie',subject:'él',answer:'quiere'},
+  // === CONJUGATION DRILLS (o:ue) ===
+  {type:'conjugate',verb:'dormir',change:'o→ue',subject:'yo',answer:'duermo'},
+  {type:'conjugate',verb:'dormir',change:'o→ue',subject:'tú',answer:'duermes'},
+  {type:'conjugate',verb:'dormir',change:'o→ue',subject:'mis hijos',answer:'duermen'},
+  {type:'conjugate',verb:'dormir',change:'o→ue',subject:'nosotros',answer:'dormimos'},
+  {type:'conjugate',verb:'dormir',change:'o→ue',subject:'usted',answer:'duerme'},
+  {type:'conjugate',verb:'volver',change:'o→ue',subject:'yo',answer:'vuelvo'},
+  {type:'conjugate',verb:'volver',change:'o→ue',subject:'nosotros',answer:'volvemos'},
+  {type:'conjugate',verb:'volver',change:'o→ue',subject:'ustedes',answer:'vuelven'},
+  {type:'conjugate',verb:'poder',change:'o→ue',subject:'yo',answer:'puedo'},
+  {type:'conjugate',verb:'poder',change:'o→ue',subject:'tú',answer:'puedes'},
+  {type:'conjugate',verb:'poder',change:'o→ue',subject:'nosotros',answer:'podemos'},
+  {type:'conjugate',verb:'poder',change:'o→ue',subject:'ustedes',answer:'pueden'},
+  {type:'conjugate',verb:'recordar',change:'o→ue',subject:'tú',answer:'recuerdas'},
+  {type:'conjugate',verb:'recordar',change:'o→ue',subject:'ellos',answer:'recuerdan'},
+  {type:'conjugate',verb:'almorzar',change:'o→ue',subject:'nosotras',answer:'almorzamos'},
+  {type:'conjugate',verb:'almorzar',change:'o→ue',subject:'yo',answer:'almuerzo'},
+  {type:'conjugate',verb:'encontrar',change:'o→ue',subject:'yo',answer:'encuentro'},
+  {type:'conjugate',verb:'encontrar',change:'o→ue',subject:'tú',answer:'encuentras'},
+  {type:'conjugate',verb:'mostrar',change:'o→ue',subject:'la profesora',answer:'muestra'},
+  {type:'conjugate',verb:'jugar',change:'u→ue',subject:'ellos',answer:'juegan'},
+  {type:'conjugate',verb:'jugar',change:'u→ue',subject:'nosotros',answer:'jugamos'},
+  {type:'conjugate',verb:'jugar',change:'u→ue',subject:'tú',answer:'juegas'},
+  // === CONJUGATION DRILLS (e:i) ===
+  {type:'conjugate',verb:'repetir',change:'e→i',subject:'yo',answer:'repito'},
+  {type:'conjugate',verb:'repetir',change:'e→i',subject:'nosotros',answer:'repetimos'},
+  {type:'conjugate',verb:'repetir',change:'e→i',subject:'Julia',answer:'repite'},
+  {type:'conjugate',verb:'repetir',change:'e→i',subject:'ellos',answer:'repiten'},
+  {type:'conjugate',verb:'decir',change:'e→i',subject:'yo',answer:'digo'},
+  {type:'conjugate',verb:'decir',change:'e→i',subject:'tú',answer:'dices'},
+  {type:'conjugate',verb:'decir',change:'e→i',subject:'usted',answer:'dice'},
+  {type:'conjugate',verb:'decir',change:'e→i',subject:'ellas',answer:'dicen'},
+  {type:'conjugate',verb:'seguir',change:'e→i',subject:'nosotros',answer:'seguimos'},
+  {type:'conjugate',verb:'seguir',change:'e→i',subject:'tú',answer:'sigues'},
+  {type:'conjugate',verb:'seguir',change:'e→i',subject:'los chicos',answer:'siguen'},
+  {type:'conjugate',verb:'seguir',change:'e→i',subject:'usted',answer:'sigue'},
+  {type:'conjugate',verb:'pedir',change:'e→i',subject:'yo',answer:'pido'},
+  {type:'conjugate',verb:'pedir',change:'e→i',subject:'ella',answer:'pide'},
+  {type:'conjugate',verb:'pedir',change:'e→i',subject:'ellos',answer:'piden'},
+  {type:'conjugate',verb:'conseguir',change:'e→i',subject:'ellos',answer:'consiguen'},
+  {type:'conjugate',verb:'conseguir',change:'e→i',subject:'él',answer:'consigue'},
+
+  // === FILL IN BLANK (contextual sentences) ===
+  {type:'fill',sentence:'Mi madre siempre va al café y ___ (pedir) una soda.',answer:'pide',hint:'pedir — ella'},
+  {type:'fill',sentence:'Mi padre ___ (decir) que perdemos mucho tiempo.',answer:'dice',hint:'decir — él'},
+  {type:'fill',sentence:'Él siempre ___ (conseguir) lo que desea.',answer:'consigue',hint:'conseguir — él'},
+  {type:'fill',sentence:'Mis hermanos y yo ___ (seguir) conversando con nuestros padres.',answer:'seguimos',hint:'seguir — nosotros'},
+  {type:'fill',sentence:'Mis padres siempre ___ (repetir) la misma cosa.',answer:'repiten',hint:'repetir — ellos'},
+  {type:'fill',sentence:'Yo siempre ___ (pedir) permiso para volver a casa.',answer:'pido',hint:'pedir — yo'},
+  {type:'fill',sentence:'Los exámenes ___ (empezar) mañana.',answer:'empiezan',hint:'empezar — ellos'},
+  {type:'fill',sentence:'Mario y yo no ___ (dormir) mucho porque tenemos que estudiar.',answer:'dormimos',hint:'dormir — nosotros'},
+  {type:'fill',sentence:'Tú ___ (entender) cómo estamos, ¿no?',answer:'entiendes',hint:'entender — tú'},
+  {type:'fill',sentence:'Yo ___ (pensar) que los exámenes serán muy difíciles.',answer:'pienso',hint:'pensar — yo'},
+  {type:'fill',sentence:'Cuando ___ (volver/yo) al pueblo puedo descansar.',answer:'vuelvo',hint:'volver — yo'},
+  {type:'fill',sentence:'Yo ___ (preferir) el pueblo a la ciudad.',answer:'prefiero',hint:'preferir — yo'},
+  {type:'fill',sentence:'___ (Querer/yo) volver pronto.',answer:'Quiero',answerAlt:'quiero',hint:'querer — yo'},
+  {type:'fill',sentence:'Si compramos pasajes, ___ (poder/nosotros) pasar el fin de semana contigo.',answer:'podemos',hint:'poder — nosotros'},
+  {type:'fill',sentence:'En casa mis hermanos y yo ___ (jugar) al fútbol.',answer:'jugamos',hint:'jugar — nosotros'},
+  {type:'fill',sentence:'El partido de hockey ___ (comenzar) a las 6:00 p.m.',answer:'comienza',hint:'comenzar — él'},
+  {type:'fill',sentence:'Yo ___ (cerrar) mi oficina con llave.',answer:'cierro',hint:'cerrar — yo'},
+  {type:'fill',sentence:'¿Cuántas horas ___ (dormir) ustedes por la noche?',answer:'duermen',hint:'dormir — ustedes'},
+  {type:'fill',sentence:'No ___ (encontrar/yo) mi pelota de vóleibol.',answer:'encuentro',hint:'encontrar — yo'},
+  {type:'fill',sentence:'Daniel y Alejandro ___ (recordar) el nombre de todos los jugadores.',answer:'recuerdan',hint:'recordar — ellos'},
+  {type:'fill',sentence:'Mis hermanos ___ (preferir) nadar.',answer:'prefieren',hint:'preferir — ellos'},
+  {type:'fill',sentence:'La librería ___ (cerrar) a las siete todos los días.',answer:'cierra',hint:'cerrar — ella'},
+  {type:'fill',sentence:'La profesora ___ (mostrar) las palabras del vocabulario.',answer:'muestra',hint:'mostrar — ella'},
+
+  // === SENTENCE BUILDING ===
+  {type:'sentence',prompt:'Vicente y Francisco / jugar / al vóleibol los domingos',answer:'Vicente y Francisco juegan al vóleibol los domingos.'},
+  {type:'sentence',prompt:'Adela y yo / empezar / a tomar clases de tenis',answer:'Adela y yo empezamos a tomar clases de tenis.'},
+  {type:'sentence',prompt:'ustedes / volver / de Cancún el viernes',answer:'Ustedes vuelven de Cancún el viernes.'},
+  {type:'sentence',prompt:'Adán / preferir / escalar la montaña de noche',answer:'Adán prefiere escalar la montaña de noche.'},
+  {type:'sentence',prompt:'(yo) / entender / el plan de estudios',answer:'Yo entiendo el plan de estudios.'},
+  {type:'sentence',prompt:'(tú) / cerrar / los libros y te vas a dormir',answer:'Tú cierras los libros y te vas a dormir.'},
+
+  // === MULTIPLE CHOICE (concept / recognition) ===
+  {type:'mc',question:'What type of stem change does "dormir" have?',
+    options:['e→ie','o→ue','e→i','u→ue'],answer:'o→ue'},
+  {type:'mc',question:'What type of stem change does "pedir" have?',
+    options:['e→ie','o→ue','e→i','u→ue'],answer:'e→i'},
+  {type:'mc',question:'What type of stem change does "pensar" have?',
+    options:['e→ie','o→ue','e→i','u→ue'],answer:'e→ie'},
+  {type:'mc',question:'What type of stem change does "jugar" have?',
+    options:['e→ie','o→ue','e→i','u→ue'],answer:'u→ue'},
+  {type:'mc',question:'Which form does NOT stem-change?',
+    options:['yo','tú','nosotros','él/ella'],answer:'nosotros'},
+  {type:'mc',question:'"Yo digo" comes from which verb?',
+    options:['decir','seguir','pedir','repetir'],answer:'decir'},
+  {type:'mc',question:'What is the yo form of "seguir"?',
+    options:['sigo','seguo','siguio','sego'],answer:'sigo'},
+  {type:'mc',question:'What is the yo form of "conseguir"?',
+    options:['consigo','consego','conseguo','consiguio'],answer:'consigo'},
+  {type:'mc',question:'"Almorzar" means:',
+    options:['to sleep','to eat lunch','to close','to find'],answer:'to eat lunch'},
+  {type:'mc',question:'"Encontrar" means:',
+    options:['to enter','to find','to understand','to count'],answer:'to find'},
+  {type:'mc',question:'Choose the correct form: "Nosotros ___ (preferir) descansar."',
+    options:['preferimos','priferimos','prefieremos','preferemos'],answer:'preferimos'},
+  {type:'mc',question:'Choose the correct form: "Ella ___ (decir) la verdad."',
+    options:['dece','dice','dicie','dica'],answer:'dice'},
+  {type:'mc',question:'Choose the correct form: "Tú ___ (poder) venir mañana."',
+    options:['podes','puedas','puedes','podas'],answer:'puedes'},
+  {type:'mc',question:'"Volver" means:',
+    options:['to fly','to return','to turn','to roll'],answer:'to return'},
+  {type:'mc',question:'"Mostrar" means:',
+    options:['to show','to mount','to bite','to move'],answer:'to show'},
+
+  // === NEGATIVE RESPONSE DRILLS ===
+  {type:'fill',sentence:'¿Quieren ustedes patinar? → No, no ___ patinar. (querer, nosotros)',answer:'queremos',hint:'querer — nosotros'},
+  {type:'fill',sentence:'¿Prefieres jugar al fútbol? → No, no ___ jugar al fútbol. (preferir, yo)',answer:'prefiero',hint:'preferir — yo'},
+  {type:'fill',sentence:'¿Pueden ustedes volver? → No, no ___ volver. (poder, nosotros)',answer:'podemos',hint:'poder — nosotros'},
+  {type:'fill',sentence:'¿Duerme tu sobrino? → No, no ___ . (dormir, él)',answer:'duerme',hint:'dormir — él'},
+  {type:'fill',sentence:'¿Encuentras el programa? → No, no ___ el programa. (encontrar, yo)',answer:'encuentro',hint:'encontrar — yo'},
+
+  // === CONVERSATION CONTEXT (Alejandro & Gabriela) ===
+  {type:'fill',sentence:'ALEJANDRO: ¿___ (poder/yo) ir a la excursión con ustedes?',answer:'Puedo',answerAlt:'puedo',hint:'poder — yo'},
+  {type:'fill',sentence:'GABRIELA: No, no ___ (poder/tú) venir.',answer:'puedes',hint:'poder — tú'},
+  {type:'fill',sentence:'GABRIELA: Nosotros ___ (pensar) salir a las doce.',answer:'pensamos',hint:'pensar — nosotros'},
+  {type:'fill',sentence:'ALEJANDRO: Yo ___ (querer) ir.',answer:'quiero',hint:'querer — yo'},
+  {type:'fill',sentence:'GABRIELA: Nosotros ___ (preferir) estar más tiempo en el pueblo.',answer:'preferimos',hint:'preferir — nosotros'},
+  {type:'fill',sentence:'GABRIELA: ¿A qué hora ___ (pensar/ustedes) regresar?',answer:'piensan',hint:'pensar — ustedes'},
+
+  // === PREFERENCE PATTERN DRILLS ===
+  {type:'fill',sentence:'Tú no ___ (querer) trabajar. Prefieres dormir.',answer:'quieres',hint:'querer — tú'},
+  {type:'fill',sentence:'Ustedes no ___ (querer) mirar la televisión.',answer:'quieren',hint:'querer — ustedes'},
+  {type:'fill',sentence:'Elisa no ___ (querer) ver una película. ___ leer.',answer:'quiere',answerAlt:'quiere',hint:'querer — ella'},
+];
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*i+1|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+
+let state={mode:null,questions:[],idx:0,score:0,streak:0,bestStreak:0,wrongs:0,answered:false,history:[]};
+
+const $=id=>document.getElementById(id);
+const app=$('app');
+
+function render(html){app.innerHTML=html}
+
+// ========== START SCREEN ==========
+function showStart(){
+  state={mode:null,questions:[],idx:0,score:0,streak:0,bestStreak:0,wrongs:0,answered:false,history:[]};
+  render(`
+    <div class="header">
+      <h1>¡Vamos!</h1>
+      <p>stem-changing verbs · finals review</p>
+    </div>
+    <div class="mode-screen">
+      <h2>Choose your mode</h2>
+      <p>All questions drawn from your homework</p>
+      <div class="mode-cards">
+        <div class="mode-card" onclick="startMode('quick')">
+          <div class="icon">⚡</div>
+          <h3>Quick Round (20)</h3>
+          <p>A fast mix of all question types</p>
+        </div>
+        <div class="mode-card" onclick="startMode('full')">
+          <div class="icon">🏋️</div>
+          <h3>Full Practice (50)</h3>
+          <p>Thorough coverage for serious review</p>
+        </div>
+        <div class="mode-card" onclick="startMode('conjugate')">
+          <div class="icon">🎯</div>
+          <h3>Conjugation Only</h3>
+          <p>Drill just the verb forms</p>
+        </div>
+        <div class="mode-card" onclick="startMode('context')">
+          <div class="icon">📝</div>
+          <h3>In Context</h3>
+          <p>Fill-in-the-blank sentences</p>
+        </div>
+        <div class="mode-card" onclick="startMode('mc')">
+          <div class="icon">🧠</div>
+          <h3>Multiple Choice</h3>
+          <p>Concept checks & recognition</p>
+        </div>
+      </div>
+      <div class="ref-toggle">
+        <button class="btn btn-secondary" onclick="toggleRef()" style="margin-top:24px">📖 Verb Reference Chart</button>
+        <div class="ref-panel" id="refPanel">
+          <h3>e → ie verbs</h3>
+          <table class="ref-table"><tr><th>Verb</th><th>yo</th><th>tú</th><th>él/ella</th><th>nosotros</th><th>ellos</th></tr>
+          <tr><td>cerrar</td><td>cierro</td><td>cierras</td><td>cierra</td><td>cerramos</td><td>cierran</td></tr>
+          <tr><td>pensar</td><td>pienso</td><td>piensas</td><td>piensa</td><td>pensamos</td><td>piensan</td></tr>
+          <tr><td>empezar</td><td>empiezo</td><td>empiezas</td><td>empieza</td><td>empezamos</td><td>empiezan</td></tr>
+          <tr><td>entender</td><td>entiendo</td><td>entiendes</td><td>entiende</td><td>entendemos</td><td>entienden</td></tr>
+          <tr><td>perder</td><td>pierdo</td><td>pierdes</td><td>pierde</td><td>perdemos</td><td>pierden</td></tr>
+          <tr><td>preferir</td><td>prefiero</td><td>prefieres</td><td>prefiere</td><td>preferimos</td><td>prefieren</td></tr>
+          <tr><td>querer</td><td>quiero</td><td>quieres</td><td>quiere</td><td>queremos</td><td>quieren</td></tr>
+          </table>
+          <h3>o → ue verbs</h3>
+          <table class="ref-table"><tr><th>Verb</th><th>yo</th><th>tú</th><th>él/ella</th><th>nosotros</th><th>ellos</th></tr>
+          <tr><td>dormir</td><td>duermo</td><td>duermes</td><td>duerme</td><td>dormimos</td><td>duermen</td></tr>
+          <tr><td>volver</td><td>vuelvo</td><td>vuelves</td><td>vuelve</td><td>volvemos</td><td>vuelven</td></tr>
+          <tr><td>poder</td><td>puedo</td><td>puedes</td><td>puede</td><td>podemos</td><td>pueden</td></tr>
+          <tr><td>recordar</td><td>recuerdo</td><td>recuerdas</td><td>recuerda</td><td>recordamos</td><td>recuerdan</td></tr>
+          <tr><td>encontrar</td><td>encuentro</td><td>encuentras</td><td>encuentra</td><td>encontramos</td><td>encuentran</td></tr>
+          <tr><td>almorzar</td><td>almuerzo</td><td>almuerzas</td><td>almuerza</td><td>almorzamos</td><td>almuerzan</td></tr>
+          <tr><td>mostrar</td><td>muestro</td><td>muestras</td><td>muestra</td><td>mostramos</td><td>muestran</td></tr>
+          </table>
+          <h3>u → ue</h3>
+          <table class="ref-table"><tr><th>Verb</th><th>yo</th><th>tú</th><th>él/ella</th><th>nosotros</th><th>ellos</th></tr>
+          <tr><td>jugar</td><td>juego</td><td>juegas</td><td>juega</td><td>jugamos</td><td>juegan</td></tr>
+          </table>
+          <h3>e → i verbs</h3>
+          <table class="ref-table"><tr><th>Verb</th><th>yo</th><th>tú</th><th>él/ella</th><th>nosotros</th><th>ellos</th></tr>
+          <tr><td>pedir</td><td>pido</td><td>pides</td><td>pide</td><td>pedimos</td><td>piden</td></tr>
+          <tr><td>repetir</td><td>repito</td><td>repites</td><td>repite</td><td>repetimos</td><td>repiten</td></tr>
+          <tr><td>decir</td><td>digo</td><td>dices</td><td>dice</td><td>decimos</td><td>dicen</td></tr>
+          <tr><td>seguir</td><td>sigo</td><td>sigues</td><td>sigue</td><td>seguimos</td><td>siguen</td></tr>
+          <tr><td>conseguir</td><td>consigo</td><td>consigues</td><td>consigue</td><td>conseguimos</td><td>consiguen</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  `);
+}
+
+function toggleRef(){
+  const p=$('refPanel');
+  p.classList.toggle('open');
+}
+
+// ========== START MODE ==========
+function startMode(mode){
+  state.mode=mode;
+  let pool;
+  if(mode==='conjugate') pool=ALL_QUESTIONS.filter(q=>q.type==='conjugate');
+  else if(mode==='context') pool=ALL_QUESTIONS.filter(q=>q.type==='fill'||q.type==='sentence');
+  else if(mode==='mc') pool=ALL_QUESTIONS.filter(q=>q.type==='mc');
+  else pool=[...ALL_QUESTIONS];
+  shuffle(pool);
+  if(mode==='quick') pool=pool.slice(0,20);
+  else if(mode==='full') pool=pool.slice(0,50);
+  state.questions=pool;
+  state.idx=0;state.score=0;state.streak=0;state.bestStreak=0;state.wrongs=0;state.answered=false;
+  showQuestion();
+}
+
+// ========== SHOW QUESTION ==========
+function showQuestion(){
+  state.answered=false;
+  const q=state.questions[state.idx];
+  const total=state.questions.length;
+  const pct=((state.idx)/total*100).toFixed(0);
+
+  let body='';
+  if(q.type==='conjugate'){
+    body=`
+      <span class="q-type conjugate">Conjugate</span>
+      <div class="q-text">${q.verb} → ${q.subject}</div>
+      <div class="q-hint">Stem change: ${q.change}</div>
+      <div class="input-row">
+        <input id="ans" type="text" placeholder="Type the conjugation…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="actions"><button class="btn btn-primary" onclick="checkInput()">Check →</button></div>
+      <div id="feedback"></div>
+    `;
+  } else if(q.type==='fill'){
+    const display=q.sentence.replace('___',`<span class="blank">???</span>`);
+    body=`
+      <span class="q-type fill">Fill the Blank</span>
+      <div class="q-text">${display}</div>
+      <div class="q-hint">${q.hint||''}</div>
+      <div class="input-row">
+        <input id="ans" type="text" placeholder="Type the missing verb…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="actions"><button class="btn btn-primary" onclick="checkInput()">Check →</button></div>
+      <div id="feedback"></div>
+    `;
+  } else if(q.type==='sentence'){
+    body=`
+      <span class="q-type sentence">Build the Sentence</span>
+      <div class="q-text">${q.prompt}</div>
+      <div class="q-hint">Write the full sentence with the correct verb form</div>
+      <div class="input-row">
+        <input id="ans" type="text" placeholder="Write the full sentence…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="actions"><button class="btn btn-primary" onclick="checkSentence()">Check →</button></div>
+      <div id="feedback"></div>
+    `;
+  } else if(q.type==='mc'){
+    const opts=q.options.map((o,i)=>`<div class="choice" onclick="pickChoice(this,'${o.replace(/'/g,"\\'")}')">${o}</div>`).join('');
+    body=`
+      <span class="q-type translate">Concept Check</span>
+      <div class="q-text">${q.question}</div>
+      <div class="choices">${opts}</div>
+      <div id="feedback"></div>
+    `;
+  }
+
+  render(`
+    <div class="header">
+      <h1>¡Vamos!</h1>
+      <p>stem-changing verbs · finals review</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="val">${state.score}</div><div class="lbl">Correct</div></div>
+      <div class="stat streak"><div class="val">🔥 ${state.streak}</div><div class="lbl">Streak</div></div>
+      <div class="stat wrong"><div class="val">${state.wrongs}</div><div class="lbl">Missed</div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-text">${state.idx+1} / ${total}</div>
+    </div>
+    <div class="card">${body}</div>
+  `);
+  const inp=$('ans');
+  if(inp){inp.focus();inp.addEventListener('keydown',e=>{if(e.key==='Enter')q.type==='sentence'?checkSentence():checkInput()})}
+}
+
+// ========== CHECK ANSWER ==========
+function normalize(s){return s.trim().toLowerCase().replace(/[.,!?¿¡]/g,'')}
+
+function checkInput(){
+  if(state.answered)return;
+  const q=state.questions[state.idx];
+  const inp=$('ans');
+  const val=inp.value.trim();
+  if(!val)return;
+  const correct=normalize(val)===normalize(q.answer)||(q.answerAlt&&normalize(val)===normalize(q.answerAlt));
+  state.answered=true;
+  if(correct){
+    state.score++;state.streak++;if(state.streak>state.bestStreak)state.bestStreak=state.streak;
+    inp.classList.add('right');
+    $('feedback').innerHTML=`<div class="feedback correct">${streak_msg()} ✓ Correct!</div>`;
+  }else{
+    state.wrongs++;state.streak=0;
+    inp.classList.add('wrong-input');
+    $('feedback').innerHTML=`<div class="feedback incorrect">✗ Not quite<div class="correct-ans">Answer: <strong>${q.answer}</strong></div></div>`;
+    state.history.push(q);
+  }
+  setTimeout(()=>{
+    const acts=document.querySelector('.actions');
+    if(acts) acts.innerHTML=`<button class="btn btn-primary" onclick="next()">Next →</button>`;
+  },300);
+}
+
+function checkSentence(){
+  if(state.answered)return;
+  const q=state.questions[state.idx];
+  const inp=$('ans');
+  const val=inp.value.trim();
+  if(!val)return;
+  const correct=normalize(val)===normalize(q.answer);
+  state.answered=true;
+  if(correct){
+    state.score++;state.streak++;if(state.streak>state.bestStreak)state.bestStreak=state.streak;
+    inp.classList.add('right');
+    $('feedback').innerHTML=`<div class="feedback correct">${streak_msg()} ✓ Correct!</div>`;
+  }else{
+    state.wrongs++;state.streak=0;
+    inp.classList.add('wrong-input');
+    $('feedback').innerHTML=`<div class="feedback incorrect">✗ Close!<div class="correct-ans">Expected: <strong>${q.answer}</strong></div></div>`;
+    state.history.push(q);
+  }
+  setTimeout(()=>{
+    const acts=document.querySelector('.actions');
+    if(acts) acts.innerHTML=`<button class="btn btn-primary" onclick="next()">Next →</button>`;
+  },300);
+}
+
+function pickChoice(el,val){
+  if(state.answered)return;
+  state.answered=true;
+  const q=state.questions[state.idx];
+  const correct=val===q.answer;
+  el.classList.add(correct?'right':'wrong-choice');
+  if(!correct){
+    document.querySelectorAll('.choice').forEach(c=>{if(c.textContent===q.answer)c.classList.add('right')});
+    state.wrongs++;state.streak=0;
+    $('feedback').innerHTML=`<div class="feedback incorrect">✗ The answer is <strong>${q.answer}</strong></div>`;
+    state.history.push(q);
+  }else{
+    state.score++;state.streak++;if(state.streak>state.bestStreak)state.bestStreak=state.streak;
+    $('feedback').innerHTML=`<div class="feedback correct">${streak_msg()} ✓ Correct!</div>`;
+  }
+  setTimeout(()=>{
+    $('feedback').innerHTML+=`<div class="actions" style="margin-top:12px"><button class="btn btn-primary" onclick="next()">Next →</button></div>`;
+  },400);
+}
+
+function streak_msg(){
+  if(state.streak>=10) return '🔥🔥🔥 ON FIRE!';
+  if(state.streak>=5) return '🔥 Hot streak!';
+  if(state.streak>=3) return '💪 Nice run!';
+  return '';
+}
+
+function next(){
+  state.idx++;
+  if(state.idx>=state.questions.length) showResults();
+  else showQuestion();
+}
+
+// ========== RESULTS ==========
+function showResults(){
+  const total=state.questions.length;
+  const pct=Math.round(state.score/total*100);
+  const color=pct>=80?'var(--correct)':pct>=60?'var(--primary)':'var(--secondary)';
+  const circ=2*Math.PI*68;
+  const offset=circ-(pct/100)*circ;
+  let msg='Keep practicing!';
+  if(pct>=95) msg='🏆 Outstanding! You\'re ready!';
+  else if(pct>=80) msg='💪 Great job! Almost there!';
+  else if(pct>=60) msg='👍 Good effort — review the misses!';
+
+  let missedHTML='';
+  if(state.history.length){
+    missedHTML=`<div style="text-align:left;margin-top:24px">
+      <h3 style="font-size:1rem;color:var(--secondary);margin-bottom:10px">Review these:</h3>
+      ${state.history.map(q=>{
+        if(q.type==='conjugate') return `<div style="background:var(--surface);border-radius:10px;padding:10px 14px;margin-bottom:6px;font-size:.9rem">
+          <strong>${q.verb}</strong> (${q.subject}) → <span style="color:var(--correct)">${q.answer}</span></div>`;
+        if(q.type==='fill') return `<div style="background:var(--surface);border-radius:10px;padding:10px 14px;margin-bottom:6px;font-size:.9rem">
+          ${q.sentence.replace('___',`<span style="color:var(--correct);font-weight:700">${q.answer}</span>`)}</div>`;
+        if(q.type==='mc') return `<div style="background:var(--surface);border-radius:10px;padding:10px 14px;margin-bottom:6px;font-size:.9rem">
+          ${q.question} → <span style="color:var(--correct)">${q.answer}</span></div>`;
+        if(q.type==='sentence') return `<div style="background:var(--surface);border-radius:10px;padding:10px 14px;margin-bottom:6px;font-size:.9rem">
+          ${q.prompt} → <span style="color:var(--correct)">${q.answer}</span></div>`;
+        return '';
+      }).join('')}
+    </div>`;
+  }
+
+  render(`
+    <div class="header">
+      <h1>¡Vamos!</h1>
+      <p>stem-changing verbs · finals review</p>
+    </div>
+    <div class="card results">
+      <h2>${msg}</h2>
+      <div class="score-ring">
+        <svg width="160" height="160"><circle cx="80" cy="80" r="68" fill="none" stroke="var(--surface)" stroke-width="10"/>
+        <circle cx="80" cy="80" r="68" fill="none" stroke="${color}" stroke-width="10"
+          stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round"
+          style="transition:stroke-dashoffset 1s cubic-bezier(.22,1,.36,1)"/></svg>
+        <div class="pct" style="color:${color}">${pct}%</div>
+      </div>
+      <div class="results-detail">
+        <div class="item"><div class="num" style="color:var(--correct)">${state.score}</div><div class="lab">Correct</div></div>
+        <div class="item"><div class="num" style="color:var(--secondary)">${state.wrongs}</div><div class="lab">Missed</div></div>
+        <div class="item"><div class="num" style="color:var(--tertiary)">${state.bestStreak}</div><div class="lab">Best Streak</div></div>
+      </div>
+      ${missedHTML}
+      <div class="actions" style="margin-top:20px;justify-content:center">
+        ${state.history.length?`<button class="btn btn-secondary" onclick="retryMissed()">🔄 Retry Missed</button>`:''}
+        <button class="btn btn-primary" onclick="showStart()">Play Again</button>
+      </div>
+    </div>
+  `);
+}
+
+function retryMissed(){
+  const missed=[...state.history];
+  state.questions=shuffle(missed);
+  state.idx=0;state.score=0;state.streak=0;state.bestStreak=0;state.wrongs=0;state.history=[];
+  showQuestion();
+}
+
+showStart();
+</script>
+</body>
+</html>
